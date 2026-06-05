@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Educate! Programme Dashboard — Live</title>
+<style>
+  :root {
+    --e-red:#870101;--e-blue:#0F6A8C;--e-yellow:#F1A01B;--e-grey:#666666;
+    --e-green:#008148;--e-navy:#0e313e;--e-black:#000000;
+    --e-red-g:#A03434;--e-blue-g:#4D889D;--e-yellow-g:#f4b14d;
+    --e-grey-g:#7d7b7c;--e-green-g:#4F9262;
+    --bg:#f5f5f3;--surface:#ffffff;--border:#e0ddd8;
+    --text:#1a1a1a;--text-muted:#555;
+    --rag-green-bg:#e6f4ec;--rag-amber-bg:#fef3de;
+    --rag-red-bg:#fce8e8;--rag-grey-bg:#efefef;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+
+  /* NAV */
+  .top-bar{background:var(--e-navy);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;}
+  .top-bar .logo{color:#fff;font-size:16px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:10px;}
+  .top-bar .logo span{color:var(--e-yellow);}
+  .top-bar .subtitle{color:rgba(255,255,255,0.55);font-size:12px;}
+  .view-tabs{display:flex;gap:4px;}
+  .view-tab{border:none;padding:6px 16px;border-radius:4px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;color:rgba(255,255,255,0.65);background:transparent;letter-spacing:.03em;}
+  .view-tab:hover{background:rgba(255,255,255,.1);color:#fff;}
+  .view-tab.active{background:var(--e-yellow);color:var(--e-navy);}
+  .refresh-note{color:rgba(255,255,255,.4);font-size:11px;display:flex;align-items:center;gap:8px;}
+  #refreshBtn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px;cursor:pointer;}
+  #refreshBtn:hover{background:rgba(255,255,255,.25);}
+
+  /* LOADING OVERLAY */
+  #loadingOverlay{position:fixed;inset:0;background:rgba(14,49,62,.85);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;}
+  .spinner{width:42px;height:42px;border:4px solid rgba(255,255,255,.2);border-top-color:var(--e-yellow);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:14px;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loadingOverlay p{font-size:14px;opacity:.8;}
+
+  /* ERROR BANNER */
+  #errorBanner{background:#fce8e8;border:1px solid var(--e-red);border-radius:6px;padding:12px 18px;margin:16px 24px;display:none;font-size:13px;color:var(--e-red);}
+
+  /* FILTER BAR */
+  .filter-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+  .filter-bar label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;}
+  .filter-bar select{border:1px solid var(--border);border-radius:4px;padding:5px 10px;font-size:12px;color:var(--text);background:var(--bg);cursor:pointer;}
+  .filter-sep{width:1px;height:24px;background:var(--border);margin:0 4px;}
+  .filter-bar .date-note{font-size:11px;color:var(--e-blue);font-weight:600;margin-left:auto;}
+  #applyFiltersBtn{background:var(--e-navy);color:#fff;border:none;border-radius:4px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;}
+  #applyFiltersBtn:hover{background:var(--e-blue);}
+
+  /* VIEWS */
+  .view{display:none;padding:20px 24px;}
+  .view.active{display:block;}
+
+  /* SECTION */
+  .section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin:20px 0 10px;border-bottom:2px solid var(--e-yellow);padding-bottom:5px;display:inline-block;}
+  .insight-banner{background:var(--e-navy);color:#fff;border-radius:8px;padding:12px 18px;margin-bottom:16px;font-size:13px;line-height:1.6;border-left:4px solid var(--e-yellow);}
+  .insight-banner strong{color:var(--e-yellow);}
+
+  /* KPI GRID */
+  .kpi-grid{display:grid;gap:12px;margin-bottom:16px;}
+  .kpi-grid-5{grid-template-columns:repeat(5,1fr);}
+  .kpi-grid-4{grid-template-columns:repeat(4,1fr);}
+  .kpi-grid-3{grid-template-columns:repeat(3,1fr);}
+  .kpi-grid-2{grid-template-columns:repeat(2,1fr);}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px;border-top:3px solid var(--border);}
+  .kpi.green{border-top-color:var(--e-green);}
+  .kpi.amber{border-top-color:var(--e-yellow);}
+  .kpi.red{border-top-color:var(--e-red);}
+  .kpi.blue{border-top-color:var(--e-blue);}
+  .kpi.navy{border-top-color:var(--e-navy);}
+  .kpi-label{font-size:11px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+  .kpi-value{font-size:28px;font-weight:700;color:var(--text);line-height:1.1;}
+  .kpi-sub{font-size:11px;color:var(--text-muted);margin-top:4px;}
+  .kpi-target{font-size:11px;font-weight:700;margin-top:6px;}
+  .kpi-target.g{color:var(--e-green);}
+  .kpi-target.a{color:#b57a00;}
+  .kpi-target.r{color:var(--e-red);}
+  .kpi-target.grey{color:var(--e-grey);}
+  .in-progress{display:inline-block;background:var(--e-blue);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;letter-spacing:.04em;vertical-align:middle;margin-left:4px;}
+
+  /* PROGRESS BAR */
+  .prog-wrap{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:8px;}
+  .prog-fill{height:100%;border-radius:3px;transition:width .6s ease;}
+  .prog-fill.g{background:var(--e-green);}
+  .prog-fill.a{background:var(--e-yellow);}
+  .prog-fill.r{background:var(--e-red);}
+  .prog-fill.b{background:var(--e-blue);}
+
+  /* CHART AREA */
+  .chart-row{display:grid;gap:12px;margin-bottom:16px;}
+  .chart-row-2{grid-template-columns:1fr 1fr;}
+  .chart-row-3{grid-template-columns:1fr 1fr 1fr;}
+  .chart-row-32{grid-template-columns:2fr 1fr;}
+  .chart-row-23{grid-template-columns:1fr 2fr;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;}
+  .card-title{font-size:12px;font-weight:700;color:var(--e-navy);margin-bottom:12px;line-height:1.4;}
+  .card-title .so-what{display:block;font-size:11px;color:var(--text-muted);font-weight:400;margin-top:2px;}
+
+  /* BAR CHARTS */
+  .bar-chart{display:flex;flex-direction:column;gap:8px;}
+  .bar-row{display:flex;align-items:center;gap:8px;}
+  .bar-label{font-size:11px;color:var(--text-muted);width:68px;text-align:right;flex-shrink:0;}
+  .bar-label.wide{width:130px;}
+  .bar-track{flex:1;height:20px;background:var(--bg);border-radius:3px;overflow:hidden;position:relative;}
+  .bar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-size:10px;font-weight:700;color:#fff;transition:width .5s ease;}
+  .bar-val{font-size:11px;color:var(--text);font-weight:600;width:54px;flex-shrink:0;}
+
+  /* STACKED BAR */
+  .stack-row{display:flex;height:18px;border-radius:3px;overflow:hidden;margin-bottom:6px;}
+  .stack-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;}
+
+  /* TABLE */
+  .data-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .data-table th{background:var(--e-navy);color:#fff;padding:8px 10px;text-align:left;font-size:11px;font-weight:600;letter-spacing:.03em;}
+  .data-table td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text);}
+  .data-table tr:hover td{background:var(--bg);}
+  .data-table tr:last-child td{border-bottom:none;}
+  .rag-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;}
+  .rag-g{background:var(--rag-green-bg);color:#00512d;}
+  .rag-a{background:var(--rag-amber-bg);color:#7a5000;}
+  .rag-r{background:var(--rag-red-bg);color:var(--e-red);}
+  .rag-grey{background:var(--rag-grey-bg);color:var(--e-grey);}
+
+  /* DONUT */
+  .donut-row{display:flex;align-items:center;gap:16px;}
+  .donut-legend{display:flex;flex-direction:column;gap:6px;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;}
+  .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+
+  /* MILESTONE TILES */
+  .milestone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .milestone-tile{border-radius:6px;padding:10px 12px;}
+  .milestone-tile .m-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+  .milestone-tile .m-val{font-size:20px;font-weight:700;}
+  .milestone-tile .m-sub{font-size:10px;margin-top:2px;}
+  .m-green{background:var(--rag-green-bg);color:#00512d;}
+  .m-amber{background:var(--rag-amber-bg);color:#7a5000;}
+  .m-red{background:var(--rag-red-bg);color:var(--e-red);}
+  .m-grey{background:var(--rag-grey-bg);color:var(--e-grey);}
+
+  /* PC SCHEDULE */
+  .pc-schedule{display:flex;gap:6px;flex-wrap:wrap;}
+  .pc-bubble{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:700;text-align:center;line-height:1.2;}
+  .pc-done{background:var(--e-green);color:#fff;}
+  .pc-now{background:var(--e-yellow);color:var(--e-navy);border:2px solid var(--e-navy);}
+  .pc-future{background:var(--bg);color:var(--e-grey);border:1px solid var(--border);}
+
+  /* FRONTLINE TABLE */
+  .school-tbl{font-size:11px;}
+  .school-tbl th{font-size:10px;}
+  .school-tbl td{padding:5px 8px;}
+
+  /* MISC */
+  .annotation{font-size:11px;color:var(--e-blue);background:#e8f3f8;border-left:3px solid var(--e-blue);border-radius:0 4px 4px 0;padding:6px 10px;margin-top:8px;line-height:1.5;}
+  .divider{height:1px;background:var(--border);margin:20px 0;}
+  .term-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:middle;}
+  .t1{background:#e8f3f8;color:var(--e-blue);}
+  .t2{background:#e6f4ec;color:#00512d;}
+  .tbl-scroll{overflow-x:auto;}
+  .dash-note{font-size:11px;color:var(--text-muted);font-style:italic;margin-top:6px;}
+
+  /* SEARCH */
+  #schoolSearch{border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:12px;width:220px;margin-bottom:8px;}
+
+  /* PAGINATION */
+  .pg{display:flex;justify-content:center;gap:6px;padding:10px 0;}
+  .pg button{border:1px solid var(--border);background:var(--surface);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;color:var(--text-muted);}
+  .pg button.active{background:var(--e-navy);color:#fff;border-color:var(--e-navy);}
+  .pg button:disabled{opacity:.4;cursor:default;}
+
+  @media(max-width:900px){
+    .kpi-grid-5,.kpi-grid-4{grid-template-columns:repeat(2,1fr);}
+    .chart-row-2,.chart-row-3,.chart-row-32,.chart-row-23{grid-template-columns:1fr;}
+    .milestone-grid{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p>Loading live data from Google Sheets…</p>
+</div>
+
+<!-- ERROR BANNER -->
+<div id="errorBanner"></div>
+
+<!-- TOP NAV -->
+<div class="top-bar">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="14" fill="#F1A01B"/><text x="14" y="19" text-anchor="middle" font-size="13" font-weight="900" fill="#0e313e">E!</text></svg>
+    <div>
+      <div>EDUCATE! <span>Experience</span></div>
+      <div class="subtitle">2026 Programme Implementation Dashboard</div>
+    </div>
+  </div>
+  <div class="view-tabs">
+    <button class="view-tab active" onclick="switchView('national',this)">National</button>
+    <button class="view-tab" onclick="switchView('regional',this)">Regional</button>
+    <button class="view-tab" onclick="switchView('frontline',this)">Frontline</button>
+  </div>
+  <div class="refresh-note">
+    <span id="refreshLabel">Fetching…</span>
+    <button id="refreshBtn" onclick="loadData()">⟳ Refresh</button>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <label>Term</label>
+  <select id="fTerm" onchange="onFilterChange()"><option value="">All Terms</option></select>
+  <div class="filter-sep"></div>
+  <label>Year</label>
+  <select id="fYear" onchange="onFilterChange()"><option value="">All Years</option></select>
+  <div class="filter-sep"></div>
+  <label>Report Type</label>
+  <select id="fType" onchange="onFilterChange()"><option value="">All Types</option></select>
+  <div class="filter-sep"></div>
+  <label>Region</label>
+  <select id="fRegion" onchange="onRegionChange()"><option value="">All Regions</option></select>
+  <div class="filter-sep"></div>
+  <label>CU</label>
+  <select id="fCU" onchange="onCUChange()"><option value="">All CUs</option></select>
+  <div class="filter-sep"></div>
+  <label>Mentor</label>
+  <select id="fMentor" onchange="applyFilters()"><option value="">All Mentors</option></select>
+  <div class="filter-sep"></div>
+  <button onclick="clearAllFilters()" style="background:var(--e-red);color:#fff;border:none;border-radius:4px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;">✕ Clear</button>
+  <div class="date-note" id="dateNote">📅 Loading…</div>
+</div>
+
+<!-- ═══════════════════════ VIEW 1 — NATIONAL ═══════════════════════ -->
+<div class="view active" id="view-national">
+
+  <div class="insight-banner" id="nat-banner">
+    <strong>Programme Headline:</strong> <span id="nat-headline">Loading live data…</span>
+  </div>
+
+  <div class="section-title">Activity summary — from live data</div>
+  <div class="kpi-grid kpi-grid-5" id="nat-kpis">
+    <!-- populated by JS -->
+  </div>
+
+  <div class="chart-row chart-row-32">
+    <div class="card">
+      <div class="card-title">Scholar recruitment by region
+        <span class="so-what">From live report data — scholars recruited per region</span>
+      </div>
+      <div class="bar-chart" id="region-recruitment-bars">Loading…</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Scholar mix — S3 vs S5, Male vs Female
+        <span class="so-what">Gender and level breakdown from live data</span>
+      </div>
+      <div id="scholar-mix">Loading…</div>
+    </div>
+  </div>
+
+  <div class="chart-row chart-row-2">
+    <div class="card">
+      <div class="card-title">Passbook quality — ratings distribution
+        <span class="so-what">Rating 0 = needs follow-up · Rating 3 ★ = star quality</span>
+      </div>
+      <div class="milestone-grid" id="pb-milestone-tiles">Loading…</div>
+      <div style="margin-top:14px;" id="pb-ratings-stack"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Skills Lab sessions by LEC number
+        <span class="so-what">Count of Skills_lab reports per LEC session number</span>
+      </div>
+      <div class="bar-chart" id="lec-bars">Loading…</div>
+    </div>
+  </div>
+
+  <div class="chart-row chart-row-2">
+    <div class="card">
+      <div class="card-title">Report types breakdown
+        <span class="so-what">Count of each report type submitted</span>
+      </div>
+      <div class="bar-chart" id="report-type-bars">Loading…</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Reports by year
+        <span class="so-what">Data year distribution</span>
+      </div>
+      <div class="bar-chart" id="year-bars">Loading…</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════ VIEW 2 — REGIONAL ═══════════════════════ -->
+<div class="view" id="view-regional">
+
+  <div class="insight-banner" id="reg-banner">
+    <strong>Regional Summary:</strong> <span id="reg-headline">Loading…</span>
+  </div>
+
+  <div class="section-title">Regional scorecard — live data</div>
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">Region-by-region breakdown — scholars, reports, GMs, Skills Labs
+      <span class="so-what">All figures from live sheet data</span>
+    </div>
+    <div class="tbl-scroll">
+      <table class="data-table" id="regional-table">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>Total Reports</th>
+            <th>Skills Labs</th>
+            <th>Group Mentorings</th>
+            <th>SL Scholars</th>
+            <th>GM Scholars</th>
+            <th>Mentors Active</th>
+            <th>Schools</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="regional-tbody">
+          <tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="chart-row chart-row-2">
+    <div class="card">
+      <div class="card-title">SL Scholars per region
+        <span class="so-what">Total sl_total_scholars by region</span>
+      </div>
+      <div class="bar-chart" id="reg-sl-bars">Loading…</div>
+    </div>
+    <div class="card">
+      <div class="card-title">GM Scholars per region
+        <span class="so-what">Total GM_total_scholars by region</span>
+      </div>
+      <div class="bar-chart" id="reg-gm-bars">Loading…</div>
+    </div>
+  </div>
+
+  <div class="section-title">CU breakdown — within selected region</div>
+  <div class="card">
+    <div class="card-title">CU activity summary
+      <span class="so-what">Select a region filter above to drill into CUs</span>
+    </div>
+    <div class="tbl-scroll">
+      <table class="data-table" id="cu-table">
+        <thead>
+          <tr>
+            <th>CU</th><th>Region</th><th>Reports</th><th>SL Sessions</th><th>GMs</th><th>SL Scholars</th><th>GM Scholars</th><th>Schools</th><th>Mentors</th>
+          </tr>
+        </thead>
+        <tbody id="cu-tbody">
+          <tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section-title">Peer Circle schedule — mentors only</div>
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">PC2 completed 1 Jun · PC3 is next on 15 Jun · 5 meetings remaining
+      <span class="so-what">Peer Circles are mentor meetings, not scholar sessions.</span>
+    </div>
+    <div class="pc-schedule">
+      <div class="pc-bubble pc-done">PC1<br>20 May<br>✓ Done</div>
+      <div class="pc-bubble pc-done">PC2<br>1 Jun<br>✓ Done</div>
+      <div class="pc-bubble pc-now">PC3<br>15 Jun<br>Next</div>
+      <div class="pc-bubble pc-future">PC4<br>29 Jun</div>
+      <div class="pc-bubble pc-future">PC5<br>13 Jul</div>
+      <div class="pc-bubble pc-future">PC6<br>27 Jul</div>
+      <div class="pc-bubble pc-future">PC7<br>10 Aug</div>
+    </div>
+    <div class="dash-note" style="margin-top:10px;">Full day: PC1, PC3, PC5, PC7. Half day: PC2, PC4, PC6.</div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════ VIEW 3 — FRONTLINE ═══════════════════════ -->
+<div class="view" id="view-frontline">
+
+  <div class="insight-banner">
+    <strong>Frontline view:</strong> Every report row from the live sheet — filtered by your selections above.
+    <strong>Use the filters to narrow by Region, CU, Mentor, or Report Type.</strong>
+  </div>
+
+  <div class="section-title">Your schools at a glance — live counts</div>
+  <div class="kpi-grid kpi-grid-4" style="margin-bottom:16px;" id="fl-kpis">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- School completion tracker -->
+  <div class="section-title">School-level detail — all activities</div>
+  <div class="card">
+    <div class="card-title">School activity tracker — live from sheet
+      <span class="so-what">Use filters above to narrow by CU/Mentor/Region</span>
+    </div>
+    <input type="text" id="schoolSearch" placeholder="🔍 Search school, mentor, CU…" oninput="renderSchoolTable()"/>
+    <div class="tbl-scroll">
+      <table class="data-table school-tbl">
+        <thead>
+          <tr>
+            <th>CU</th><th>Region</th><th>School</th><th>Mentor</th><th>Report Type</th>
+            <th>SL #</th><th>SL Scholars</th><th>GM Category</th><th>GM Scholars</th>
+            <th>PB Scholars</th><th>PB Milestone</th><th>CD Scholars</th><th>Report Date</th><th>Term</th><th>Year</th>
+          </tr>
+        </thead>
+        <tbody id="school-tbody">
+          <tr><td colspan="15" style="text-align:center;padding:20px;color:var(--text-muted);">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pg" id="school-pg"></div>
+    <div class="dash-note" id="school-count">Loading…</div>
+  </div>
+
+  <!-- Passbook detail -->
+  <div class="section-title">Scholar passbook detail — school level</div>
+  <div class="card">
+    <div class="card-title">Passbook ratings per school — flag rating-0 scholars
+      <span class="so-what">Rating 0 = no passbook submitted. Sorted by quality % ascending.</span>
+    </div>
+    <div class="tbl-scroll">
+      <table class="data-table school-tbl">
+        <thead>
+          <tr>
+            <th>CU</th><th>Region</th><th>School</th><th>Mentor</th><th>Milestone</th>
+            <th>Total Rated</th><th>Rating 0</th><th>Rating 1</th><th>Rating 2</th><th>Rating 3 ★</th><th>Quality %</th>
+          </tr>
+        </thead>
+        <tbody id="pb-tbody">
+          <tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text-muted);">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════════
+var API_URL = "https://script.google.com/macros/s/AKfycbyaV92B8BPa-a7JC-lBw8xr86vqqiG36PZb-T7x8mIR1EsD-8dm6bLknB2cl2gOFLAk/exec?format=json";
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+var rawRecords = [];
+var filtered   = [];
+var schoolPage = 1;
+var SCHOOL_PAGE_SIZE = 50;
+
+// ═══════════════════════════════════════════════════════════════
+//  BOOTSTRAP
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('load', loadData);
+
+function loadData() {
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.getElementById('refreshLabel').textContent = 'Fetching…';
+
+  fetch(API_URL)
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function(data) {
+      rawRecords = data.records || [];
+      // Seed top-level filters (Term, Year, Type) from full dataset — these never cascade
+      fillSelect('fTerm',  sortedDistinct(rawRecords, 'term'),        'All Terms');
+      fillSelect('fYear',  sortedDistinct(rawRecords, 'year'),        'All Years');
+      fillSelect('fType',  sortedDistinct(rawRecords, 'report_type'), 'All Types');
+      // Region/CU/Mentor cascade — seed from full dataset initially
+      refreshCascadingFilters(rawRecords);
+      applyFilters();
+      document.getElementById('loadingOverlay').style.display = 'none';
+      document.getElementById('refreshLabel').textContent =
+        'Refreshed: ' + new Date().toLocaleString('en-UG');
+      document.getElementById('dateNote').textContent =
+        '📅 ' + rawRecords.length.toLocaleString() + ' reports loaded';
+    })
+    .catch(function(err) {
+      document.getElementById('loadingOverlay').style.display = 'none';
+      var eb = document.getElementById('errorBanner');
+      eb.style.display = 'block';
+      eb.textContent = '⚠ Could not load data: ' + err.message +
+        '. Ensure the Apps Script is deployed as a Web App with access "Anyone".';
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CASCADING FILTER LOGIC
+//
+//  Cascade order:  Region → CU → Mentor
+//
+//  When Region changes  → rebuild CU list  (from records matching Region)
+//                       → rebuild Mentor list (from records matching Region)
+//                       → reset CU & Mentor selections
+//  When CU changes      → rebuild Mentor list (from records matching Region+CU)
+//                       → reset Mentor selection
+//  When Mentor changes  → no cascade needed
+//  Term / Year / Type   → never cascade, just re-filter
+// ═══════════════════════════════════════════════════════════════
+
+// Called when Region dropdown changes
+function onRegionChange() {
+  var region = document.getElementById('fRegion').value;
+  // Pool = records matching current term/year/type AND new region
+  var pool = preFilterPool(region, '', '');
+  fillSelect('fCU',     sortedDistinct(pool, 'CU'),          'All CUs');
+  fillSelect('fMentor', sortedDistinct(pool, 'mentor_name'), 'All Mentors');
+  applyFilters();
+}
+
+// Called when CU dropdown changes
+function onCUChange() {
+  var region = document.getElementById('fRegion').value;
+  var cu     = document.getElementById('fCU').value;
+  // Pool = records matching region AND new CU (so mentors narrow further)
+  var pool = preFilterPool(region, cu, '');
+  fillSelect('fMentor', sortedDistinct(pool, 'mentor_name'), 'All Mentors');
+  applyFilters();
+}
+
+// Called when any other filter changes (Term, Year, Type, Mentor)
+function onFilterChange() {
+  // Re-cascade CU/Mentor based on current region selection
+  var region = document.getElementById('fRegion').value;
+  var cu     = document.getElementById('fCU').value;
+  if (region || cu) {
+    // Keep existing CU/Mentor selections but re-scope options
+    var poolForCU     = preFilterPool(region, '', '');
+    var poolForMentor = preFilterPool(region, cu, '');
+    fillSelect('fCU',     sortedDistinct(poolForCU,     'CU'),          'All CUs',     cu);
+    fillSelect('fMentor', sortedDistinct(poolForMentor, 'mentor_name'), 'All Mentors',
+               document.getElementById('fMentor').value);
+  }
+  applyFilters();
+}
+
+// Returns records matching region + cu + mentor (any empty = skip that filter)
+// Also respects current Term / Year / Type so cascade stays consistent
+function preFilterPool(region, cu, mentor) {
+  var term = document.getElementById('fTerm').value;
+  var year = document.getElementById('fYear').value;
+  var type = document.getElementById('fType').value;
+  return rawRecords.filter(function(r) {
+    if (term   && String(r.term)        !== term)   return false;
+    if (year   && String(r.year)        !== year)   return false;
+    if (type   && String(r.report_type) !== type)   return false;
+    if (region && String(r.region)      !== region) return false;
+    if (cu     && String(r.CU)          !== cu)     return false;
+    if (mentor && String(r.mentor_name) !== mentor) return false;
+    return true;
+  });
+}
+
+function refreshCascadingFilters(pool) {
+  var region = document.getElementById('fRegion').value;
+  var cu     = document.getElementById('fCU').value;
+  fillSelect('fRegion', sortedDistinct(rawRecords, 'region'),       'All Regions', region);
+  fillSelect('fCU',     sortedDistinct(pool, 'CU'),                 'All CUs',     cu);
+  fillSelect('fMentor', sortedDistinct(pool, 'mentor_name'),        'All Mentors', document.getElementById('fMentor').value);
+}
+
+function sortedDistinct(arr, field) {
+  return [...new Set(arr.map(function(r){ return r[field]; }).filter(function(v){
+    return v !== null && v !== undefined && String(v).trim() !== '';
+  }))].sort(function(a,b){ return String(a).localeCompare(String(b)); });
+}
+
+function fillSelect(id, items, placeholder, preserveVal) {
+  var sel = document.getElementById(id);
+  var cur = preserveVal !== undefined ? preserveVal : sel.value;
+  sel.innerHTML = '<option value="">' + placeholder + '</option>';
+  items.forEach(function(v) {
+    var o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    if (String(v) === String(cur)) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  APPLY FILTERS → runs all renders
+// ═══════════════════════════════════════════════════════════════
+function applyFilters() {
+  var term   = document.getElementById('fTerm').value;
+  var region = document.getElementById('fRegion').value;
+  var cu     = document.getElementById('fCU').value;
+  var mentor = document.getElementById('fMentor').value;
+  var type   = document.getElementById('fType').value;
+  var year   = document.getElementById('fYear').value;
+
+  filtered = rawRecords.filter(function(r) {
+    if (term   && String(r.term)        !== term)   return false;
+    if (region && String(r.region)      !== region) return false;
+    if (cu     && String(r.CU)          !== cu)     return false;
+    if (mentor && String(r.mentor_name) !== mentor) return false;
+    if (type   && String(r.report_type) !== type)   return false;
+    if (year   && String(r.year)        !== year)   return false;
+    return true;
+  });
+
+  // Build a readable active-filter badge string for the insight banners
+  var activeFilters = [];
+  if (region) activeFilters.push('Region: ' + region);
+  if (cu)     activeFilters.push('CU: ' + cu);
+  if (mentor) activeFilters.push('Mentor: ' + mentor);
+  if (term)   activeFilters.push('Term: ' + term);
+  if (year)   activeFilters.push('Year: ' + year);
+  if (type)   activeFilters.push('Type: ' + type);
+  window._activeFilterLabel = activeFilters.length
+    ? ' <span style="background:var(--e-yellow);color:var(--e-navy);padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">' + activeFilters.join(' · ') + '</span>'
+    : '';
+
+  schoolPage = 1;
+  renderNational();
+  renderRegional();
+  renderFrontline();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CLEAR ALL FILTERS
+// ═══════════════════════════════════════════════════════════════
+function clearAllFilters() {
+  ['fTerm','fYear','fType','fRegion','fCU','fMentor'].forEach(function(id){
+    document.getElementById(id).value = '';
+  });
+  fillSelect('fRegion', sortedDistinct(rawRecords, 'region'),      'All Regions');
+  fillSelect('fCU',     sortedDistinct(rawRecords, 'CU'),          'All CUs');
+  fillSelect('fMentor', sortedDistinct(rawRecords, 'mentor_name'), 'All Mentors');
+  applyFilters();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════════════
+function n(v) { return isNaN(parseFloat(v)) ? 0 : parseFloat(v); }
+function sumField(arr, field) { return arr.reduce(function(a,r){ return a + n(r[field]); }, 0); }
+function countBy(arr, field) {
+  var m = {};
+  arr.forEach(function(r) {
+    var k = r[field] || '(blank)';
+    m[k] = (m[k] || 0) + 1;
+  });
+  return m;
+}
+function sumBy(arr, groupField, sumField_) {
+  var m = {};
+  arr.forEach(function(r) {
+    var k = r[groupField] || '(blank)';
+    if (!m[k]) m[k] = 0;
+    m[k] += n(r[sumField_]);
+  });
+  return m;
+}
+function distinct(arr, field) {
+  return [...new Set(arr.map(function(r){ return r[field]; }).filter(Boolean))];
+}
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function ragClass(p) { return p >= 90 ? 'rag-g' : p >= 70 ? 'rag-a' : 'rag-r'; }
+function barColor(p) { return p >= 90 ? 'var(--e-green)' : p >= 70 ? 'var(--e-yellow-g)' : 'var(--e-red-g)'; }
+function fmt(v) { return Number(v).toLocaleString(); }
+
+function buildBars(containerId, data, maxVal, colorFn) {
+  // data = [{label, val, color?}]
+  var el = document.getElementById(containerId);
+  if (!el) return;
+  if (!data.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:12px;padding:10px;">No data for current filters.</div>'; return; }
+  var max = maxVal || Math.max.apply(null, data.map(function(d){ return d.val; })) || 1;
+  el.innerHTML = data.map(function(d) {
+    var w = Math.max(2, Math.round(d.val / max * 100));
+    var col = d.color || colorFn && colorFn(w) || 'var(--e-blue)';
+    return '<div class="bar-row">' +
+      '<div class="bar-label wide">' + d.label + '</div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%;background:' + col + '">' + (w > 15 ? fmt(d.val) : '') + '</div></div>' +
+      '<div class="bar-val">' + fmt(d.val) + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  NATIONAL VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderNational() {
+  var recs = filtered;
+  var total      = recs.length;
+  var sl         = recs.filter(function(r){ return r.report_type === 'Skills_lab'; });
+  var gm         = recs.filter(function(r){ return r.report_type === 'Group_mentoring'; });
+  var cd         = recs.filter(function(r){ return r.report_type === 'Community_day' || r.report_type === 'Community Day'; });
+  var slScholars = sumField(recs, 'sl_total_scholars');
+  var gmScholars = sumField(recs, 'GM_total_scholars');
+  var pbScholars = sumField(recs, 'pb_total_scholars');
+  var cdScholars = sumField(recs, 'cd_scholar_attendance');
+  var schools    = distinct(recs, 'school_id').length;
+  var mentors    = distinct(recs, 'mentor_id').length;
+
+  // Headline
+  document.getElementById('nat-headline').innerHTML =
+    fmt(schools) + ' schools active · ' + fmt(slScholars + gmScholars) + ' scholar-sessions recorded · ' +
+    fmt(sl.length) + ' Skills Labs, ' + fmt(gm.length) + ' Group Mentorings, ' + fmt(cd.length) + ' Community Days.' +
+    (window._activeFilterLabel || '');
+
+  // KPIs
+  document.getElementById('nat-kpis').innerHTML = [
+    kpiCard('green', 'Total Reports',    fmt(total),    mentors + ' mentors active'),
+    kpiCard('blue',  'Schools Active',   fmt(schools),  distinct(recs,'CU').length + ' CUs'),
+    kpiCard('green', 'SL Scholars',      fmt(slScholars), sl.length + ' Skills Lab sessions'),
+    kpiCard('green', 'GM Scholars',      fmt(gmScholars), gm.length + ' Group Mentorings'),
+    kpiCard('amber', 'PB Scholars Rated',fmt(pbScholars), 'Passbook milestone data'),
+  ].join('');
+
+  // Region recruitment bars
+  var regRecruit = sumBy(recs, 'region', 'sl_total_scholars');
+  var regData = Object.keys(regRecruit).sort().map(function(k){
+    return { label: k, val: regRecruit[k], color: 'var(--e-green)' };
+  }).sort(function(a,b){ return b.val - a.val; });
+  buildBars('region-recruitment-bars', regData, null, null);
+
+  // Scholar mix
+  var s3m = sumField(recs,'s3_males_recruited'), s3f = sumField(recs,'s3_females_recruited');
+  var s5m = sumField(recs,'s5_males_recruited'), s5f = sumField(recs,'s5_females_recruited');
+  var totS3 = s3m + s3f, totS5 = s5m + s5f, totAll = totS3 + totS5;
+  var totFem = s3f + s5f, totMal = s3m + s5m;
+  var p3 = totAll ? pct(totS3, totAll) : 80, p5 = 100 - p3;
+  var pF = totAll ? pct(totFem, totAll) : 57, pM = 100 - pF;
+  document.getElementById('scholar-mix').innerHTML =
+    '<div style="margin-bottom:12px;"><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">By Level</div>' +
+    '<div class="stack-row" style="height:24px;">' +
+    '<div class="stack-seg" style="width:' + p3 + '%;background:var(--e-navy)">S3 ' + p3 + '%</div>' +
+    '<div class="stack-seg" style="width:' + p5 + '%;background:var(--e-blue-g)">S5 ' + p5 + '%</div></div></div>' +
+    '<div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">By Gender</div>' +
+    '<div class="stack-row" style="height:24px;">' +
+    '<div class="stack-seg" style="width:' + pF + '%;background:var(--e-red-g)">Female ' + pF + '%</div>' +
+    '<div class="stack-seg" style="width:' + pM + '%;background:var(--e-blue-g)">Male ' + pM + '%</div></div></div>' +
+    '<div class="donut-legend" style="flex-direction:row;flex-wrap:wrap;gap:12px;margin-top:8px;">' +
+    leg('var(--e-navy)', 'S3: ' + fmt(totS3)) + leg('var(--e-blue-g)', 'S5: ' + fmt(totS5)) +
+    leg('var(--e-red-g)', 'Female: ' + fmt(totFem)) + leg('var(--e-blue-g)', 'Male: ' + fmt(totMal)) + '</div>';
+
+  // Passbook milestones
+  var r0 = sumField(recs,'pb_scholars_rating_0'), r1 = sumField(recs,'pb_scholars_rating_1');
+  var r2 = sumField(recs,'pb_scholars_rating_2'), r3 = sumField(recs,'pb_scholars_rating_3');
+  var totRated = r0 + r1 + r2 + r3;
+  var qual = totRated ? pct(r2 + r3, totRated) : 0;
+  var milestones = countBy(recs.filter(function(r){ return r.pb_milestone; }), 'pb_milestone');
+  var mKeys = Object.keys(milestones).sort();
+  document.getElementById('pb-milestone-tiles').innerHTML = (mKeys.length ? mKeys : ['M1','M2','M3','M4']).slice(0,4).map(function(m, i){
+    var cls = i === 0 ? 'm-amber' : i === 1 ? 'm-green' : 'm-grey';
+    return '<div class="milestone-tile ' + cls + '"><div class="m-label">' + m + '</div>' +
+      '<div class="m-val">' + (milestones[m] ? fmt(milestones[m]) : '—') + '</div>' +
+      '<div class="m-sub">reports</div></div>';
+  }).join('');
+
+  var pR0 = totRated ? pct(r0,totRated) : 2, pR1 = totRated ? pct(r1,totRated) : 8;
+  var pR2 = totRated ? pct(r2,totRated) : 31, pR3 = 100 - pR0 - pR1 - pR2;
+  document.getElementById('pb-ratings-stack').innerHTML =
+    '<div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Rating distribution (' + fmt(totRated) + ' scholars · ' + qual + '% quality)</div>' +
+    '<div class="stack-row" style="height:22px;">' +
+    seg(pR0, 'var(--e-red)', '') + seg(pR1, 'var(--e-yellow)', pR1 + '%') +
+    seg(pR2, 'var(--e-blue-g)', pR2 + '%') + seg(pR3, 'var(--e-green)', pR3 + '% ★') + '</div>' +
+    '<div class="donut-legend" style="flex-direction:row;gap:12px;margin-top:6px;flex-wrap:wrap;">' +
+    leg('var(--e-red)', 'Rating 0: ' + fmt(r0)) + leg('var(--e-yellow)', 'Rating 1: ' + fmt(r1)) +
+    leg('var(--e-blue-g)', 'Rating 2: ' + fmt(r2)) + leg('var(--e-green)', 'Rating 3: ' + fmt(r3)) + '</div>';
+
+  // LEC bars
+  var lecCounts = countBy(recs.filter(function(r){ return r.report_type === 'Skills_lab'; }), 'skills_lab_number');
+  var lecData = Object.keys(lecCounts).sort().map(function(k){
+    return { label: k, val: lecCounts[k] };
+  });
+  buildBars('lec-bars', lecData, null, null);
+
+  // Report type bars
+  var typeCounts = countBy(recs, 'report_type');
+  buildBars('report-type-bars', Object.keys(typeCounts).map(function(k){
+    return { label: k.replace('_',' '), val: typeCounts[k], color: 'var(--e-navy)' };
+  }).sort(function(a,b){ return b.val-a.val; }), null, null);
+
+  // Year bars
+  var yearCounts = countBy(recs, 'year');
+  buildBars('year-bars', Object.keys(yearCounts).sort().map(function(k){
+    return { label: k, val: yearCounts[k], color: 'var(--e-blue)' };
+  }), null, null);
+}
+
+function kpiCard(cls, label, value, sub) {
+  return '<div class="kpi ' + cls + '"><div class="kpi-label">' + label + '</div>' +
+    '<div class="kpi-value">' + value + '</div>' +
+    '<div class="kpi-sub">' + sub + '</div></div>';
+}
+function leg(color, text) {
+  return '<div class="legend-item"><div class="legend-dot" style="background:' + color + '"></div><span>' + text + '</span></div>';
+}
+function seg(w, color, label) {
+  if (w <= 0) return '';
+  return '<div class="stack-seg" style="width:' + Math.max(1,w) + '%;background:' + color + '">' + label + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  REGIONAL VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderRegional() {
+  var recs = filtered;
+  var regions = distinct(recs, 'region').sort();
+
+  // Regional table
+  var maxSL = 0, maxGM = 0;
+  var regionStats = regions.map(function(reg) {
+    var r = recs.filter(function(x){ return x.region === reg; });
+    var sl = r.filter(function(x){ return x.report_type === 'Skills_lab'; }).length;
+    var gm = r.filter(function(x){ return x.report_type === 'Group_mentoring'; }).length;
+    var slS = sumField(r, 'sl_total_scholars');
+    var gmS = sumField(r, 'GM_total_scholars');
+    if (slS > maxSL) maxSL = slS;
+    if (gmS > maxGM) maxGM = gmS;
+    return {
+      reg: reg, total: r.length, sl: sl, gm: gm,
+      slS: slS, gmS: gmS,
+      mentors: distinct(r,'mentor_id').length,
+      schools: distinct(r,'school_id').length
+    };
+  });
+
+  var tbody = document.getElementById('regional-tbody');
+  if (!regionStats.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">No data for current filters.</td></tr>';
+  } else {
+    tbody.innerHTML = regionStats.map(function(s) {
+      var lec_pct = s.sl > 0 ? pct(s.sl, s.schools * 5) : 0;
+      var status = s.total > 20 ? '<span class="rag-pill rag-g">Active</span>' : '<span class="rag-pill rag-a">Low data</span>';
+      return '<tr><td><strong>' + s.reg + '</strong></td>' +
+        '<td>' + fmt(s.total) + '</td><td>' + fmt(s.sl) + '</td><td>' + fmt(s.gm) + '</td>' +
+        '<td>' + fmt(s.slS) + '</td><td>' + fmt(s.gmS) + '</td>' +
+        '<td>' + fmt(s.mentors) + '</td><td>' + fmt(s.schools) + '</td>' +
+        '<td>' + status + '</td></tr>';
+    }).join('') +
+    '<tr style="background:var(--bg);font-weight:700;"><td>Total</td>' +
+    '<td>' + fmt(recs.length) + '</td>' +
+    '<td>' + fmt(regionStats.reduce(function(a,s){return a+s.sl;},0)) + '</td>' +
+    '<td>' + fmt(regionStats.reduce(function(a,s){return a+s.gm;},0)) + '</td>' +
+    '<td>' + fmt(regionStats.reduce(function(a,s){return a+s.slS;},0)) + '</td>' +
+    '<td>' + fmt(regionStats.reduce(function(a,s){return a+s.gmS;},0)) + '</td>' +
+    '<td>' + distinct(recs,'mentor_id').length + '</td>' +
+    '<td>' + distinct(recs,'school_id').length + '</td>' +
+    '<td>—</td></tr>';
+  }
+
+  // Regional bars
+  buildBars('reg-sl-bars', regionStats.map(function(s){ return {label:s.reg, val:s.slS, color:'var(--e-blue)'}; }).sort(function(a,b){return b.val-a.val;}), maxSL, null);
+  buildBars('reg-gm-bars', regionStats.map(function(s){ return {label:s.reg, val:s.gmS, color:'var(--e-green)'}; }).sort(function(a,b){return b.val-a.val;}), maxGM, null);
+
+  // Regional headline
+  var topReg = regionStats.sort(function(a,b){ return b.total - a.total; })[0];
+  document.getElementById('reg-headline').innerHTML = regions.length + ' regions reporting · ' +
+    (topReg ? '<strong>' + topReg.reg + '</strong> leads with ' + fmt(topReg.total) + ' reports' : '') +
+    ' · ' + fmt(distinct(recs,'school_id').length) + ' schools active.' +
+    (window._activeFilterLabel || '');
+
+  // CU table
+  var cus = distinct(recs, 'CU').sort();
+  var cuTbody = document.getElementById('cu-tbody');
+  if (!cus.length) {
+    cuTbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">No data.</td></tr>';
+  } else {
+    cuTbody.innerHTML = cus.map(function(cu) {
+      var r = recs.filter(function(x){ return x.CU === cu; });
+      var reg = r[0] ? r[0].region : '';
+      var sl = r.filter(function(x){ return x.report_type === 'Skills_lab'; }).length;
+      var gm = r.filter(function(x){ return x.report_type === 'Group_mentoring'; }).length;
+      return '<tr><td><strong>' + cu + '</strong></td><td>' + reg + '</td>' +
+        '<td>' + fmt(r.length) + '</td><td>' + fmt(sl) + '</td><td>' + fmt(gm) + '</td>' +
+        '<td>' + fmt(sumField(r,'sl_total_scholars')) + '</td>' +
+        '<td>' + fmt(sumField(r,'GM_total_scholars')) + '</td>' +
+        '<td>' + distinct(r,'school_id').length + '</td>' +
+        '<td>' + distinct(r,'mentor_id').length + '</td></tr>';
+    }).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  FRONTLINE VIEW
+// ═══════════════════════════════════════════════════════════════
+function renderFrontline() {
+  var recs = filtered;
+  var sl = recs.filter(function(r){ return r.report_type === 'Skills_lab'; });
+  var gm = recs.filter(function(r){ return r.report_type === 'Group_mentoring'; });
+
+  // KPIs
+  document.getElementById('fl-kpis').innerHTML = [
+    kpiCard('green', 'Schools Active',   fmt(distinct(recs,'school_id').length), distinct(recs,'CU').length + ' CUs'),
+    kpiCard('green', 'Total Scholars',   fmt(sumField(recs,'sl_total_scholars') + sumField(recs,'GM_total_scholars')), 'SL + GM combined'),
+    kpiCard('blue',  'Skills Lab Sessions', fmt(sl.length), 'report_type = Skills_lab'),
+    kpiCard('amber', 'Group Mentorings', fmt(gm.length), 'report_type = Group_mentoring'),
+  ].join('');
+
+  renderSchoolTable();
+  renderPbTable();
+}
+
+// School table with pagination + search
+function renderSchoolTable() {
+  var q = (document.getElementById('schoolSearch') ? document.getElementById('schoolSearch').value : '').toLowerCase();
+  var rows = filtered;
+  if (q) {
+    rows = rows.filter(function(r) {
+      return ['CU','region','school_name','mentor_name','report_type','skills_lab_number','term','year'].some(function(f){
+        return String(r[f]||'').toLowerCase().indexOf(q) > -1;
+      });
+    });
+  }
+  var total = rows.length;
+  var totalPages = Math.max(1, Math.ceil(total / SCHOOL_PAGE_SIZE));
+  if (schoolPage > totalPages) schoolPage = 1;
+  var page = rows.slice((schoolPage-1)*SCHOOL_PAGE_SIZE, schoolPage*SCHOOL_PAGE_SIZE);
+
+  var tbody = document.getElementById('school-tbody');
+  tbody.innerHTML = page.length ? page.map(function(r) {
+    var pbQ = n(r.pb_scholars_rating_2) + n(r.pb_scholars_rating_3);
+    var pbT = n(r.pb_total_scholars);
+    var qPct = pbT ? pct(pbQ, pbT) : null;
+    return '<tr>' +
+      '<td>' + (r.CU||'') + '</td>' +
+      '<td>' + (r.region||'') + '</td>' +
+      '<td>' + (r.school_name||'') + '</td>' +
+      '<td>' + (r.mentor_name||'') + '</td>' +
+      '<td><span class="rag-pill ' + typeClass(r.report_type) + '">' + (r.report_type||'').replace('_',' ') + '</span></td>' +
+      '<td>' + (r.skills_lab_number||'—') + '</td>' +
+      '<td>' + (n(r.sl_total_scholars)||'—') + '</td>' +
+      '<td>' + (r.GM_category||'—') + '</td>' +
+      '<td>' + (n(r.GM_total_scholars)||'—') + '</td>' +
+      '<td>' + (n(r.pb_total_scholars)||'—') + '</td>' +
+      '<td>' + (r.pb_milestone||'—') + '</td>' +
+      '<td>' + (n(r.cd_scholar_attendance)||'—') + '</td>' +
+      '<td>' + fmtDate(r.report_date) + '</td>' +
+      '<td>' + (r.term||'') + '</td>' +
+      '<td>' + (r.year||'') + '</td>' +
+      '</tr>';
+  }).join('') : '<tr><td colspan="15" style="text-align:center;padding:20px;color:var(--text-muted);">No records match your filters.</td></tr>';
+
+  document.getElementById('school-count').textContent =
+    'Showing ' + Math.min(schoolPage * SCHOOL_PAGE_SIZE, total) + ' of ' + fmt(total) + ' records';
+
+  // Pagination
+  var pg = document.getElementById('school-pg');
+  pg.innerHTML = '';
+  if (totalPages > 1) {
+    pgBtn(pg, '‹', schoolPage - 1, schoolPage === 1);
+    var s = Math.max(1, schoolPage-2), e = Math.min(totalPages, s+4);
+    for (var p = s; p <= e; p++) pgBtn(pg, p, p, false, p === schoolPage);
+    pgBtn(pg, '›', schoolPage + 1, schoolPage === totalPages);
+  }
+}
+
+function pgBtn(pg, label, page, disabled, active) {
+  var b = document.createElement('button');
+  b.textContent = label;
+  if (disabled) b.disabled = true;
+  if (active) b.classList.add('active');
+  b.onclick = function() { schoolPage = page; renderSchoolTable(); };
+  pg.appendChild(b);
+}
+
+// Passbook table
+function renderPbTable() {
+  var pbRecs = filtered.filter(function(r){
+    return n(r.pb_total_scholars) > 0 || n(r.pb_scholars_rating_0) > 0;
+  });
+  pbRecs.sort(function(a, b) {
+    var qa = qualPct(a), qb = qualPct(b); return qa - qb;
+  });
+
+  var tbody = document.getElementById('pb-tbody');
+  tbody.innerHTML = pbRecs.length ? pbRecs.slice(0,100).map(function(r) {
+    var q = qualPct(r);
+    var cls = q === null ? 'rag-grey' : q >= 90 ? 'rag-g' : q >= 70 ? 'rag-a' : 'rag-r';
+    return '<tr>' +
+      '<td>' + (r.CU||'') + '</td>' +
+      '<td>' + (r.region||'') + '</td>' +
+      '<td>' + (r.school_name||'') + '</td>' +
+      '<td>' + (r.mentor_name||'') + '</td>' +
+      '<td>' + (r.pb_milestone||'—') + '</td>' +
+      '<td>' + fmt(n(r.pb_total_scholars)) + '</td>' +
+      '<td>' + fmt(n(r.pb_scholars_rating_0)) + '</td>' +
+      '<td>' + fmt(n(r.pb_scholars_rating_1)) + '</td>' +
+      '<td>' + fmt(n(r.pb_scholars_rating_2)) + '</td>' +
+      '<td>' + fmt(n(r.pb_scholars_rating_3)) + '</td>' +
+      '<td><span class="rag-pill ' + cls + '">' + (q !== null ? q + '%' : '—') + '</span></td>' +
+      '</tr>';
+  }).join('') : '<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text-muted);">No passbook data for current filters.</td></tr>';
+}
+
+function qualPct(r) {
+  var t = n(r.pb_total_scholars);
+  if (!t) return null;
+  return pct(n(r.pb_scholars_rating_2) + n(r.pb_scholars_rating_3), t);
+}
+function typeClass(t) {
+  if (!t) return 'rag-grey';
+  if (t === 'Skills_lab') return 'rag-g';
+  if (t === 'Group_mentoring') return 'rag-a';
+  return 'rag-grey';
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('en-UG'); } catch(e) { return d; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  VIEW SWITCH
+// ═══════════════════════════════════════════════════════════════
+function switchView(v, btn) {
+  document.querySelectorAll('.view').forEach(function(el){ el.classList.remove('active'); });
+  document.querySelectorAll('.view-tab').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('view-' + v).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+</script>
+</body>
+</html>
